@@ -1,0 +1,4 @@
+data/*
+rag/__pycache__
+.env
+__pycache__/

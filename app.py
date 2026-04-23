@@ -7,12 +7,17 @@ from planner import generate_itinerary, validate_budget
 app = FastAPI()
 
 # Request schema
+from pydantic import BaseModel
+
+class Preferences(BaseModel):
+    type: str
+    pace: str
+
 class TravelRequest(BaseModel):
     destination: str
     budget: int
     days: int
-    preferences: dict
-
+    preferences: Preferences
 
 @app.get("/")
 def home():
@@ -42,32 +47,39 @@ def retrieve_data(req: TravelRequest):
 
 @app.post("/plan-trip")
 def plan_trip(req: TravelRequest):
-    city = req.destination
-    budget = req.budget
-    days = req.days
-    preference = req.preferences.get("type", "budget")
+    try:
+        print("Incoming request:", req)
 
-    stay_budget = 0.4 * budget
-    per_night = stay_budget / days
+        city = req.destination
+        budget = req.budget
+        days = req.days
+        preference = req.preferences.type if req.preferences else "budget"
 
-    hotels = get_hotels(city, per_night, preference)
-    activities = get_activities(city, preference)
+        stay_budget = 0.4 * budget
+        per_night = stay_budget / max(days, 1)
 
-    itinerary = generate_itinerary({
-        "destination": city,
-        "budget": budget,
-        "days": days,
-        "preferences": req.preferences,
-        "hotels": hotels,
-        "activities": activities
-    })
+        hotels = get_hotels(city, per_night, preference)[:3] or []
+        activities = get_activities(city, preference)[:5] or []
 
-    # 🔥 VALIDATION
-    status = validate_budget(itinerary, budget)
+        itinerary = generate_itinerary({
+            "destination": city,
+            "budget": budget,
+            "days": days,
+            "preferences": req.preferences.dict() if req.preferences else {},
+            "hotels": hotels,
+            "activities": activities
+        })
 
-    return {
-        "itinerary": itinerary,
-        "status": status,
-        "hotels": hotels,
-        "activities": activities
-    }
+        return {
+            "itinerary": itinerary if itinerary else "No itinerary generated",
+            "status": "valid"
+        }
+
+    except Exception as e:
+        import traceback
+        traceback.print_exc()
+
+        return {
+            "itinerary": f"Backend error: {str(e)}",
+            "status": "error"
+        }

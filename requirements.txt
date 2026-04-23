@@ -4,4 +4,6 @@ sentence-transformers
 numpy
 fastapi
 uvicorn
-openai
+streamlit
+n8n
+python-dotenv

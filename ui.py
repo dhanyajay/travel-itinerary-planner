@@ -31,11 +31,19 @@ if st.button("Generate Plan"):
 
     with st.spinner("Planning your trip..."):
         response = requests.post(
-            "http://localhost:5678/webhook/travel-plan",
+            "http://localhost:5678/webhook-test/travel-plan",
             json=payload
         )
 
-    result = response.json()
+    #result = response.json()
+    print("RAW RESPONSE:", response.text)
+
+    try:
+        result = response.json()
+    except:
+        st.error("Invalid response from server")
+        st.text(response.text)
+        st.stop()
 
     st.subheader("🧾 Itinerary")
     st.write(result.get("itinerary"))
