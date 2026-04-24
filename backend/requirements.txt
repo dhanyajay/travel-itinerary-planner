@@ -5,8 +5,13 @@ numpy
 fastapi
 uvicorn
 streamlit
+streamlit-folium
 n8n
 python-dotenv
 langchain-community
 langchain
 langchain-core
+geopy
+requests
+fpdf2
+pickle

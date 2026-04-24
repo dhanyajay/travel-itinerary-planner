@@ -7,7 +7,7 @@ start /min "Ollama" cmd /k "ollama serve"
 timeout /t 5
 
 echo [2/4] Starting FastAPI Backend...
-start "FastAPI" cmd /k "python -muvicorn app:app --reload"
+start "FastAPI" cmd /k "python -m uvicorn app:app --reload"
 timeout /t 3
 
 echo [3/4] Starting n8n...
@@ -16,11 +16,10 @@ timeout /t 5
 
 echo [4/4] Starting Streamlit...
 
-start "Streamlit" cmd /k "python -mstreamlit run ui.py"
+start "Streamlit" cmd /k "python -m streamlit run ui.py"
 timeout /t 5
 
 echo [Final Step] Force opening browser tabs...
-start http://localhost:8501
 start http://localhost:5678
 start http://127.0.0.1:8000/docs
 

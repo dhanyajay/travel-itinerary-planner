@@ -55,3 +55,30 @@ if st.button("Generate Plan"):
 
     st.subheader("📊 Status")
     st.write(data.get("status"))
+
+    from fpdf import FPDF
+
+def create_pdf(text):
+    pdf = FPDF()
+    pdf.add_page()
+    
+    # Title
+    pdf.set_font("arial", size=16)
+    pdf.cell(0, 10, "Personalized Travel Itinerary", ln=True, align='C')
+    pdf.ln(10) # Add some space
+    
+    # Body
+    pdf.set_font("arial", size=11)
+    pdf.multi_cell(0, 8, txt=text)
+    
+    return bytes(pdf.output())
+
+# In Streamlit UI
+if 'itinerary_text' in locals():
+    pdf_bytes = create_pdf(itinerary_text)
+    st.download_button(
+        label="📥 Download Itinerary PDF",
+        data=pdf_bytes,
+        file_name="travel_plan.pdf",
+        mime="application/pdf"
+    )

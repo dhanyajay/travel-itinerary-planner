@@ -1,4 +1,5 @@
 import pandas as pd
+from geopy.geocoders import Nominatim
 
 def clean_hotels(path):
     df = pd.read_csv(path)
@@ -32,8 +33,18 @@ def clean_hotels(path):
 
     # Keep only needed columns
     df = df[["name", "city", "price", "rating", "location"]]
+    df['lat'], df['lon'] = zip(*df.apply(lambda x: get_coords(x['location'], x['city']), axis=1))
 
     return df
+
+def get_coords(location, city):
+    geolocator = Nominatim(user_agent="travel_app")
+    try:
+        loc = geolocator.geocode(f"{location}, {city}")
+        return loc.latitude, loc.longitude
+    except:
+        return None, None
+
 
 if __name__ == "__main__":
     df = clean_hotels("data/hotels.csv")
