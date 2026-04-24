@@ -40,13 +40,18 @@ if st.button("Generate Plan"):
 
     try:
         result = response.json()
+        if isinstance(result, list) and len(result) > 0:
+            data = result[0]
+        else:
+            data = result
     except:
         st.error("Invalid response from server")
         st.text(response.text)
         st.stop()
 
     st.subheader("🧾 Itinerary")
-    st.write(result.get("itinerary"))
+    itinerary_text = data.get("itinerary", "No itinerary generated")
+    st.markdown(itinerary_text)
 
     st.subheader("📊 Status")
-    st.write(result.get("status"))
+    st.write(data.get("status"))

@@ -2,7 +2,6 @@ from fastapi import FastAPI
 from pydantic import BaseModel
 from rag.retriever import get_hotels, get_activities
 from planner import generate_itinerary
-from planner import generate_itinerary, validate_budget
 
 app = FastAPI()
 
@@ -29,7 +28,7 @@ def retrieve_data(req: TravelRequest):
     city = req.destination
     budget = req.budget
     days = req.days
-    preference = req.preferences.get("type", "budget")
+    preference = req.preferences.type if req.preferences else "budget"
 
     # Budget split
     stay_budget = 0.4 * budget
@@ -83,3 +82,13 @@ def plan_trip(req: TravelRequest):
             "itinerary": f"Backend error: {str(e)}",
             "status": "error"
         }
+    
+def validate_itinerary_math(itinerary_text, max_budget):
+    # Use regex to find all ₹ or RS numbers in the text
+    import re
+    numbers = re.findall(r'₹\s?(\d+)', itinerary_text)
+    total_detected = sum(int(n) for n in numbers)
+    
+    if total_detected > max_budget:
+        return f"Warning: Plan exceeds budget by ₹{total_detected - max_budget}"
+    return "valid"

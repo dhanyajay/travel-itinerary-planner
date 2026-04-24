@@ -7,3 +7,6 @@ uvicorn
 streamlit
 n8n
 python-dotenv
+langchain-community
+langchain
+langchain-core

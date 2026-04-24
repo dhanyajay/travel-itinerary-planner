@@ -1,44 +1,40 @@
-import requests
+from langchain_community.llms import Ollama
+from langchain_core.prompts import PromptTemplate
+from langchain_core.output_parsers import StrOutputParser
 
 def generate_itinerary(data):
     try:
-        prompt = f"""
-Plan a {data['days']} day trip to {data['destination']} within ₹{data['budget']}.
-Preferences: {data['preferences']['type']}
-Hotels: {data['hotels']}
-Activities: {data['activities']}
-Keep it short and clear.
+        # Initialize the Local LLM
+        llm = Ollama(model="phi3", base_url="http://localhost:11434", timeout=120)
+
+        template = """
+You are a travel assistant. Create a {days}-day plan for {destination} (Budget: ₹{budget}).
+Use ONLY these items:
+Hotels: {hotels}
+Activities: {activities}
+
+Format:
+Day X: Morning, Afternoon, Evening. 
+Keep descriptions to 10 words per activity.
 """
 
-        response = requests.post(
-            "http://localhost:11434/api/generate",
-            json={
-                "model": "phi3",
-                "prompt": prompt,
-                "stream": False
-            },
-            timeout=90
-        )
+        prompt = PromptTemplate.from_template(template)
 
-        print("STATUS:", response.status_code)
-        print("RAW:", response.text)
+        # Create the chain
+        chain = prompt | llm | StrOutputParser()
 
-        if response.status_code != 200:
-            return f"Ollama Error: {response.text}"
+        # Run the chain
+        itinerary = chain.invoke({
+            "days": data['days'],
+            "destination": data['destination'],
+            "budget": data['budget'],
+            "pref": data['preferences'].get('type', 'budget'),
+            "hotels": data['hotels'],
+            "activities": data['activities']
+        })
 
-        try:
-            res_json = response.json()
-        except:
-            return f"Invalid JSON from Ollama: {response.text}"
-
-        return res_json.get("response", "Fallback response")
+        return itinerary
 
     except Exception as e:
-        print("🔥 LLM ERROR:", e)
-        return f"Error generating itinerary: {str(e)}"
-
-def validate_budget(itinerary_text, budget):
-    # basic check (can improve later)
-    if "Total Cost" in itinerary_text:
-        return "valid"
-    return "check"
+        print(f"🔥 LangChain Error: {e}")
+        return f"Error: {str(e)}"
