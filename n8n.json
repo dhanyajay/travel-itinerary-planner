@@ -67,11 +67,34 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.5,
       "position": [
-        432,
+        608,
         -32
       ],
       "id": "e4d479d0-1df3-4715-90eb-b04011769469",
       "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.to }}",
+        "subject": "={{ $json.subject }}",
+        "message": "={{ $json.htmlBody}}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        416,
+        -32
+      ],
+      "id": "a0871eaf-96da-4867-9f1c-6c5b6a50c964",
+      "name": "Send a message",
+      "webhookId": "72c1cc39-2318-407a-83ce-597a936487aa",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "SdcGO2FLrx6hi6RO",
+          "name": "Gmail account"
+        }
+      }
     }
   ],
   "connections": {
@@ -98,6 +121,17 @@
       ]
     },
     "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message": {
       "main": [
         [
           {
