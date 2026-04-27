@@ -82,30 +82,21 @@ STRICT RULES:
 4. Call activities_tool to find things to do at the destination.
 5. Call budget_tool LAST with all collected costs. If within_budget is false, reduce hotel tier or swap paid activities for free ones, then call budget_tool again.
 6. Write the Final Answer ONLY after budget_tool confirms within_budget is true.
-7. CRITICAL: NEVER GENERATE THE "Observation:" SECTION YOURSELF! You must STOP your response immediately after completing the "Action Input:" JSON. The system will append the observation for you.
-8. Do NOT use or make up any tools that are not explicitly listed.
-Output the itinerary in Markdown with one section per day (Morning/Afternoon/Evening).
-End with a Budget Summary table.
+7. CRITICAL: Format EVERY step exactly as "Thought: <your reasoning>" followed by "Action: <tool name>" and "Action Input: <json_object_of_arguments>".
+8. DO NOT add any extra text, comments, or "waiting" messages inside or after the Action Input JSON.
+9. NEVER GENERATE THE "Observation:" SECTION YOURSELF! You must STOP your response immediately after completing the "Action Input:" JSON.
+10. CRITICAL: DO NOT wrap the Action Input in markdown code blocks (```json). Provide the raw JSON object immediately after "Action Input: ".
+11. ALWAYS end your response with "Final Answer: " followed by the complete day-by-day markdown itinerary and a Budget Summary table.
 
 Use EXACTLY this format (no deviations):
 
 Question: {input}
-Thought: I need to start by finding flight options.
+Thought: I need to find flight options first.
 Action: flights_tool
 Action Input: {{"origin": "Delhi", "destination": "Mumbai", "travel_class": "Economy"}}
 Observation: <tool result here>
-... (Agent should stop here and wait)
-Thought: Now I find hotels within budget.
-Action: hotels_tool
-Action Input: {{"city": "Mumbai", "max_price_per_night": 3000, "preference": "budget"}}
-Observation: <tool result here>
-... (Agent should stop here and wait)
-Thought: I have all data. Validating budget now.
-Action: budget_tool
-Action Input: {{"total_budget": 20000, "items": [{{"label": "Flight", "cost": 7000}}, {{"label": "Hotel", "cost": 9000}}]}}
-Observation: <tool result here>
-... (Agent should stop here and wait)
-Thought: Budget is within limit. Writing the itinerary.
+...
+Thought: I have all the data. Writing the itinerary.
 Final Answer: <full markdown itinerary>
 
 Available tool names: {tool_names}
@@ -124,7 +115,28 @@ class _StreamingCallback(AsyncCallbackHandler):
         self.q = queue
 
     async def on_llm_new_token(self, token: str, **_):
-        if token:
+        if not token:
+            return
+
+    def __init__(self, queue: asyncio.Queue):
+        self.q = queue
+        self._final_answer_started = False
+        self._token_buffer = ""
+
+    async def on_llm_new_token(self, token: str, **_):
+        if not token:
+            return
+
+        if not self._final_answer_started:
+            self._token_buffer += token
+            if "Final Answer:" in self._token_buffer:
+                self._final_answer_started = True
+                # Extract anything after "Final Answer:" in current buffer
+                parts = self._token_buffer.split("Final Answer:", 1)
+                after = parts[1] if len(parts) > 1 else ""
+                if after:
+                    await self.q.put({"type": "token", "text": after.lstrip()})
+        else:
             await self.q.put({"type": "token", "text": token})
 
     async def on_agent_action(self, action, **_):
@@ -151,6 +163,16 @@ class _StreamingCallback(AsyncCallbackHandler):
         await self.q.put({"type": "step", "text": "  ✓ Tool responded"})
 
     async def on_agent_finish(self, finish, **_):
+        # If we reached the end but never detected "Final Answer:" in the stream,
+        # flush the final output as tokens so the user sees the result.
+        if not getattr(self, "_final_answer_started", False):
+            output = finish.return_values.get("output", "")
+            if output:
+                # Some agents include "Final Answer:" in the return_values['output'] string, 
+                # others clean it. We'll strip it just in case.
+                clean_output = output.replace("Final Answer:", "").lstrip()
+                await self.q.put({"type": "token", "text": clean_output})
+        
         await self.q.put({"type": "_agent_done"})
 
     async def on_chat_model_start(self, serialized, messages, **kwargs):

@@ -123,7 +123,7 @@ async def plan_trip(req: TravelRequest):
             # yield control to event loop
             if final_itinerary:
                 asyncio.create_task(
-                    send_to_n8n(req.email,final_itinerary,req.destination)
+                    send_to_n8n(req.email, final_itinerary, req.destination, req.budget, req.days)
                 )
         except Exception as e:
             yield _sse({"type": "error", "text": str(e)})
@@ -142,19 +142,21 @@ async def plan_trip(req: TravelRequest):
 
 import httpx  # Add this to your imports
 
-# Your n8n Webhook URL (get this from the n8n editor)
-N8N_WEBHOOK_URL = "http://localhost:5678/webhook/travel-itinerary"
+# Your n8n Webhook URL (must match the path in n8n.json)
+N8N_WEBHOOK_URL = "http://localhost:5678/webhook/travel-plan"
 
-async def send_to_n8n(email: str, itinerary: str, destination: str):
+async def send_to_n8n(email: str, itinerary: str, destination: str, budget: int = 0, days: int = 0):
     """Sends the final plan to n8n for email processing."""
     payload = {
         "email": email,
         "destination": destination,
-        "itinerary": itinerary
+        "itinerary": itinerary,
+        "budget": budget,
+        "days": days
     }
     try:
         async with httpx.AsyncClient() as client:
-            await client.post(N8N_WEBHOOK_URL, json=payload)
+            await client.post(N8N_WEBHOOK_URL, json=payload, timeout=30.0)
             print(f"Successfully sent itinerary to n8n for {email}")
     except Exception as e:
         print(f"n8n notification failed: {e}")

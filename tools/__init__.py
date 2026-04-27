@@ -18,23 +18,39 @@ _raw_tools = [
 def _create_json_wrapper(tool):
     """
     Wraps a LangChain StructuredTool to natively support reading the entire ReAct single string input.
-    If the ReAct agent passes a raw string (which is JSON), we parse it here and pass it 
-    as kwargs to the target tool. This permanently fixes the ValidationError for missing arguments.
+    Robustly extracts the first JSON object to handle LLMs that hallucinate extra text or 
+    double-encode arguments.
     """
-    def wrapper(action_input: str) -> str:
+    def _unwrap(action_input):
+        import re
+        import json
+
+        # Already a dict — check for the double-encoded pattern
+        if isinstance(action_input, dict):
+            values = list(action_input.values())
+            if len(values) == 1 and isinstance(values[0], str):
+                action_input = values[0]  # extract string for regex parsing below
+            else:
+                return action_input       # normal dict, use as-is
+
+        # String input — extract the first JSON object {...}
+        if isinstance(action_input, str):
+            # Try to find a JSON object in the string
+            match = re.search(r'\{.*\}', action_input, re.DOTALL)
+            if match:
+                try:
+                    parsed = json.loads(match.group(0))
+                    if isinstance(parsed, dict):
+                        return parsed
+                except (json.JSONDecodeError, ValueError):
+                    pass
+
+        return action_input               # fallback: pass raw value
+
+    def wrapper(action_input) -> str:
         try:
-            # If the parser successfully output a dict somehow, pass it through directly
-            if isinstance(action_input, dict):
-                return tool.invoke(action_input)
-            
-            # Usually ReAct parser yields a JSON string mapping for the arguments
-            args = json.loads(action_input)
-            if isinstance(args, dict):
-                return tool.invoke(args)
-            return tool.invoke(action_input)
-        except json.JSONDecodeError:
-            # Fallback for old simple string arguments
-            return tool.invoke(action_input)
+            args = _unwrap(action_input)
+            return tool.invoke(args)
         except Exception as e:
             return f"Error: {repr(e)}"
             
