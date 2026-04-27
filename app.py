@@ -1,94 +1,163 @@
-from fastapi import FastAPI
-from pydantic import BaseModel
+"""
+app.py — FastAPI backend (Workflow 3).
+
+Endpoints:
+  GET  /             → health check
+  POST /retrieve-data → RAG-only data preview (kept for debugging)
+  POST /plan-trip    → full agent pipeline, returns SSE stream
+"""
+
+import json
+import asyncio
+from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import StreamingResponse
+from pydantic import BaseModel, Field, field_validator
+from dotenv import load_dotenv
+
 from rag.retriever import get_hotels, get_activities
-from planner import generate_itinerary
+from agent import stream_itinerary
 
-app = FastAPI()
+load_dotenv()
 
-# Request schema
-from pydantic import BaseModel
+app = FastAPI(title="Travel Itinerary Planner", version="2.0.0")
 
+# ── CORS (needed if React frontend is used alongside Streamlit) ───────────────
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+# ── Request schema ─────────────────────────────────────────────────────────────
 class Preferences(BaseModel):
-    type: str
-    pace: str
+    type: str = "budget"
+    pace: str = "relaxed"
+
 
 class TravelRequest(BaseModel):
-    destination: str
-    budget: int
-    days: int
-    preferences: Preferences
+    destination:  str = Field(..., min_length=2)
+    origin:       str = Field(default="Delhi", min_length=2)
+    budget:       int = Field(..., gt=0)
+    days:         int = Field(..., ge=1, le=30)
+    preferences:  Preferences = Field(default_factory=Preferences)
+    travel_class: str = Field(default="Economy")
+    email:        str = Field(..., min_length=5)
 
+    @field_validator("travel_class")
+    @classmethod
+    def validate_class(cls, v):
+        if v not in {"Economy", "Business"}:
+            raise ValueError("travel_class must be Economy or Business")
+        return v
+
+    @field_validator("destination", "origin")
+    @classmethod
+    def title_case(cls, v):
+        return v.strip().title()
+
+
+# ── SSE helper ─────────────────────────────────────────────────────────────────
+def _sse(data: dict) -> str:
+    return f"data: {json.dumps(data)}\n\n"
+
+
+# ── Routes ─────────────────────────────────────────────────────────────────────
 @app.get("/")
 def home():
-    return {"message": "Travel AI API running"}
+    return {"message": "Travel Planner API v2 — Workflow 3 (agent + ChromaDB + Ollama)"}
 
 
 @app.post("/retrieve-data")
 def retrieve_data(req: TravelRequest):
-    city = req.destination
-    budget = req.budget
-    days = req.days
-    preference = req.preferences.type if req.preferences else "budget"
+    """
+    Debug endpoint: returns raw RAG results without running the agent.
+    Useful for testing ChromaDB retrieval independently.
+    """
+    city       = req.destination
+    preference = req.preferences.type
+    per_night  = (0.4 * req.budget) / max(req.days, 1)
 
-    # Budget split
-    stay_budget = 0.4 * budget
-    per_night = stay_budget / days
-
-    # 🔥 CALL YOUR RAG
-    hotels = get_hotels(city, per_night, preference)
+    hotels     = get_hotels(city, per_night, preference)
     activities = get_activities(city, preference)
 
     return {
-        "hotels": hotels,
-        "activities": activities,
-        "stay_budget": stay_budget
+        "city":         city,
+        "per_night_budget": round(per_night),
+        "hotels":       hotels,
+        "activities":   activities,
     }
 
+
 @app.post("/plan-trip")
-def plan_trip(req: TravelRequest):
+async def plan_trip(req: TravelRequest):
+    """
+    Main endpoint. Runs the LangChain ReAct agent and streams SSE events.
+
+    The Streamlit UI calls this via requests.post(..., stream=True) and
+    iterates over response.iter_lines() to display events in real time.
+    """
+    if req.destination.lower() == req.origin.lower():
+        raise HTTPException(400, "Origin and destination must be different cities.")
+
+    trip = {
+        "origin":       req.origin,
+        "destination":  req.destination,
+        "budget":       req.budget,
+        "days":         req.days,
+        "preference":   req.preferences.type,
+        "pace":         req.preferences.pace,
+        "travel_class": req.travel_class,
+    }
+
+    async def event_stream():
+        final_itinerary=""
+        try:
+            async for event in stream_itinerary(trip):
+                if event.get("type")=="token":
+                    final_itinerary+=event.get("text"," ") 
+                yield _sse(event)
+                await asyncio.sleep(0)   
+            # yield control to event loop
+            if final_itinerary:
+                asyncio.create_task(
+                    send_to_n8n(req.email,final_itinerary,req.destination)
+                )
+        except Exception as e:
+            yield _sse({"type": "error", "text": str(e)})
+        finally:
+            yield _sse({"type": "done"})
+
+    return StreamingResponse(
+        event_stream(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control":    "no-cache",
+            "X-Accel-Buffering": "no",
+        },
+    )
+
+
+import httpx  # Add this to your imports
+
+# Your n8n Webhook URL (get this from the n8n editor)
+N8N_WEBHOOK_URL = "http://localhost:5678/webhook/travel-itinerary"
+
+async def send_to_n8n(email: str, itinerary: str, destination: str):
+    """Sends the final plan to n8n for email processing."""
+    payload = {
+        "email": email,
+        "destination": destination,
+        "itinerary": itinerary
+    }
     try:
-        print("Incoming request:", req)
-
-        city = req.destination
-        budget = req.budget
-        days = req.days
-        preference = req.preferences.type if req.preferences else "budget"
-
-        stay_budget = 0.4 * budget
-        per_night = stay_budget / max(days, 1)
-
-        hotels = get_hotels(city, per_night, preference)[:3] or []
-        activities = get_activities(city, preference)[:5] or []
-
-        itinerary = generate_itinerary({
-            "destination": city,
-            "budget": budget,
-            "days": days,
-            "preferences": req.preferences.dict() if req.preferences else {},
-            "hotels": hotels,
-            "activities": activities
-        })
-
-        return {
-            "itinerary": itinerary if itinerary else "No itinerary generated",
-            "status": "valid"
-        }
-
+        async with httpx.AsyncClient() as client:
+            await client.post(N8N_WEBHOOK_URL, json=payload)
+            print(f"Successfully sent itinerary to n8n for {email}")
     except Exception as e:
-        import traceback
-        traceback.print_exc()
+        print(f"n8n notification failed: {e}")
 
-        return {
-            "itinerary": f"Backend error: {str(e)}",
-            "status": "error"
-        }
-    
-def validate_itinerary_math(itinerary_text, max_budget):
-    # Use regex to find all ₹ or RS numbers in the text
-    import re
-    numbers = re.findall(r'₹\s?(\d+)', itinerary_text)
-    total_detected = sum(int(n) for n in numbers)
-    
-    if total_detected > max_budget:
-        return f"Warning: Plan exceeds budget by ₹{total_detected - max_budget}"
-    return "valid"
+# Update your plan_trip function to trigger this
+# You would call: await send_to_n8n(user_email, final_itinerary, city)

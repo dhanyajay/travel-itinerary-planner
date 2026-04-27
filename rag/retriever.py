@@ -1,82 +1,87 @@
-import pandas as pd
-from rag.embed import get_embedding
-from rag.vector_store import VectorStore
-from rag.clean_hotels import clean_hotels
+"""
+rag/retriever.py
 
-# Load data
-hotels_df = clean_hotels("data/hotels.csv")
-activities_df = pd.read_csv("data/activities.csv")
+ChromaDB-based semantic retrieval for hotels + activities.
+"""
 
-# Create text for embedding
-hotels_df["text"] = hotels_df.apply(
-    lambda x: f"{x['name']} in {x['city']} located at {x['location']} price {x['price']} rating {x['rating']}",
-    axis=1
-)
+from rag.chroma_store import get_hotel_collection, get_activity_collection
 
 
-activities_df["text"] = activities_df.apply(
-    lambda x: f"{x['name']} in {x['city']} type {x['type']} cost {x['cost']}",
-    axis=1
-)
-
-# Generate embeddings
-hotel_embeddings = get_embedding(hotels_df["text"].tolist())
-activity_embeddings = get_embedding(activities_df["text"].tolist())
-
-# Create vector stores
-hotel_store = VectorStore(dim=hotel_embeddings.shape[1])
-activity_store = VectorStore(dim=activity_embeddings.shape[1])
-
-# Add data
-hotel_store.add(hotel_embeddings, hotels_df.to_dict("records"))
-activity_store.add(activity_embeddings, activities_df.to_dict("records"))
-
-
-def get_activities(city, preference):
-    query = f"{preference} activities in {city}"
-    query_embedding = get_embedding([query])[0]
-
-    results = activity_store.search(query_embedding, k=10)
-
-    # Filter + personalize
-    for r in results:
-        r["score"] = 1
-        if r["type"] == preference:
-            r["score"] += 0.5
-
-    filtered = [
-        r for r in results
-        if r["city"].lower() == city.lower()
-    ]
-
-    return sorted(filtered, key=lambda x: x["score"], reverse=True)
-
-def rank_hotels(hotels, preference):
+# ── HOTEL RANKING ─────────────────────────────────────────
+def _rank_hotels(hotels: list[dict], preference: str) -> list[dict]:
     for h in hotels:
-        h["score"] = 1
+        price = float(h.get("price", 9999))
+        rating = float(h.get("rating", 0))
 
-        # Budget preference
+        score = 1.0
+
         if preference == "budget":
-            h["score"] += (1 / (h["price"] + 1))
+            score += max(0, (5000 - price) / 5000)
+        elif preference == "luxury":
+            score += rating * 1.2
+        elif preference == "adventure":
+            score += rating * 0.5 + max(0, (3000 - price) / 6000)
+        elif preference == "relax":
+            score += rating * 0.7
+        else:
+            score += rating * 0.3
 
-        # Luxury preference
-        if preference == "luxury":
-            h["score"] += h["rating"]
+        h["score"] = round(score, 3)
 
     return sorted(hotels, key=lambda x: x["score"], reverse=True)
 
-def get_hotels(city, max_price, preference="budget"):
-    query = f"hotels in {city}"
-    query_embedding = get_embedding([query])[0]
 
-    results = hotel_store.search(query_embedding, k=20)
+# ── HOTELS ────────────────────────────────────────────────
+def get_hotels(city: str, max_price: float, preference: str = "budget") -> list[dict]:
+    collection = get_hotel_collection()
 
-    filtered = [
-        h for h in results
-        if h["city"].lower() == city.lower()
-        and h["price"] <= max_price
-    ]
+    query = f"{preference} hotels in {city}"
 
-    ranked = rank_hotels(filtered, preference)
+    results = collection.query(
+        query_texts=[query],
+        n_results=min(30, collection.count()),
+    )
 
+    if not results["metadatas"] or not results["metadatas"][0]:
+        return []
+
+    hotels = []
+
+    for meta in results["metadatas"][0]:
+        if (
+            meta.get("city", "").lower() == city.lower()
+            and float(meta.get("price", 9999)) <= max_price
+        ):
+            hotels.append(dict(meta))
+
+    ranked = _rank_hotels(hotels, preference)
     return ranked[:5]
+
+
+# ── ACTIVITIES ────────────────────────────────────────────
+def get_activities(city: str, preference: str) -> list[dict]:
+    collection = get_activity_collection()
+
+    query = f"{preference} activities in {city}"
+
+    results = collection.query(
+        query_texts=[query],
+        n_results=min(20, collection.count()),
+    )
+
+    if not results["metadatas"] or not results["metadatas"][0]:
+        return []
+
+    activities = []
+
+    for meta in results["metadatas"][0]:
+        if meta.get("city", "").lower() == city.lower():
+            item = dict(meta)
+
+            item["score"] = (
+                1.5 if preference.lower() in item.get("type", "").lower() else 1.0
+            )
+
+            activities.append(item)
+
+    return sorted(activities, key=lambda x: x["score"], reverse=True)[:10]

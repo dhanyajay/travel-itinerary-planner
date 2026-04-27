@@ -1,40 +1,38 @@
+"""
+rag/clean_hotels.py
+
+Utility for cleaning hotels.csv before embedding into ChromaDB.
+NO dependencies on chroma_store (prevents circular import).
+"""
+
 import pandas as pd
 
-def clean_hotels(path):
+
+def clean_hotels(path: str) -> pd.DataFrame:
+    """
+    Load and clean hotels dataset.
+
+    - Standardises city names
+    - Converts price and rating to numeric
+    - Fills missing values safely
+    """
+
     df = pd.read_csv(path)
 
-    # Drop unwanted index column if exists
-    if "Unnamed: 0" in df.columns:
-        df = df.drop(columns=["Unnamed: 0"])
+    # ── Normalise columns ─────────────────────────────────────
+    df["city"] = df["city"].astype(str).str.strip().str.title()
 
-    # Rename columns (simplify)
-    df = df.rename(columns={
-        "Hotel Name": "name",
-        "Rating": "rating",
-        "Location": "location",
-        "Price": "price",
-        "City": "city"
-    })
-
-    # Clean price (remove commas, quotes)
     df["price"] = (
         df["price"]
         .astype(str)
         .str.replace(",", "")
-        .str.replace('"', "")
     )
+    df["price"] = pd.to_numeric(df["price"], errors="coerce").fillna(0)
 
-    # Convert to numeric
-    df["price"] = pd.to_numeric(df["price"], errors="coerce")
+    df["rating"] = pd.to_numeric(df["rating"], errors="coerce").fillna(0)
 
-    # Drop rows with missing price
-    df = df.dropna(subset=["price"])
+    df["location"] = df.get("location", "").astype(str).fillna("")
 
-    # Keep only needed columns
-    df = df[["name", "city", "price", "rating", "location"]]
+    df["name"] = df.get("name", "").astype(str).fillna("Unknown Hotel")
 
     return df
-
-if __name__ == "__main__":
-    df = clean_hotels("data/hotels.csv")
-    print(df.head())
