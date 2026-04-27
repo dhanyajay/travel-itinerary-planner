@@ -1,0 +1,127 @@
+airline,origin,destination,price,duration,type,departure_time
+Vistara,Delhi,Kolkata,13986,1h 15m,Business,11:15
+IndiGo,Delhi,Kolkata,7172,2h 30m,Economy,17:15
+AirAsia India,Delhi,Kolkata,8475,1h 45m,Business,10:30
+Air India,Delhi,Chennai,7716,3h 30m,Business,06:15
+AirAsia India,Delhi,Chennai,13803,1h 15m,Business,07:30
+Air India,Delhi,Chennai,5340,1h 45m,Economy,18:00
+Vistara,Delhi,Chennai,6886,3h 15m,Economy,07:00
+Akasa Air,Delhi,Bangalore,5703,2h 30m,Economy,05:00
+AirAsia India,Delhi,Bangalore,6969,3h 0m,Economy,10:15
+SpiceJet,Delhi,Bangalore,6217,2h 45m,Premium Economy,05:45
+AirAsia India,Delhi,Bangalore,11139,2h 45m,Premium Economy,21:00
+AirAsia India,Delhi,Bangalore,9117,1h 30m,Business,16:00
+Akasa Air,Delhi,Mumbai,10047,1h 30m,Premium Economy,22:45
+SpiceJet,Delhi,Mumbai,10788,2h 45m,Premium Economy,16:00
+AirAsia India,Delhi,Mumbai,21576,2h 45m,Business,09:15
+Air India,Delhi,Mumbai,16125,2h 30m,Business,20:00
+Air India,Delhi,Mumbai,7965,3h 50m,Business,16:00
+AirAsia India,Delhi,Hyderabad,11121,2h 50m,Business,12:30
+Air India,Delhi,Hyderabad,19263,3h 45m,Business,06:45
+Air India,Delhi,Hyderabad,11688,1h 0m,Business,10:45
+SpiceJet,Kolkata,Delhi,11292,3h 30m,Premium Economy,23:15
+IndiGo,Kolkata,Delhi,16509,3h 50m,Business,15:30
+Vistara,Kolkata,Delhi,5502,2h 15m,Economy,06:45
+Air India,Kolkata,Delhi,4386,2h 45m,Economy,05:45
+Akasa Air,Kolkata,Chennai,11496,2h 30m,Business,23:15
+Vistara,Kolkata,Chennai,14685,1h 50m,Business,17:30
+Air India,Kolkata,Chennai,4471,3h 45m,Economy,22:45
+Vistara,Kolkata,Chennai,23757,2h 45m,Business,14:15
+Vistara,Kolkata,Chennai,5312,2h 0m,Economy,06:15
+Vistara,Kolkata,Bangalore,7380,2h 45m,Economy,05:30
+Air India,Kolkata,Bangalore,6631,3h 15m,Economy,13:30
+Akasa Air,Kolkata,Bangalore,6960,1h 50m,Economy,10:45
+IndiGo,Kolkata,Bangalore,7892,2h 50m,Economy,05:45
+AirAsia India,Kolkata,Bangalore,4585,3h 50m,Premium Economy,21:30
+SpiceJet,Kolkata,Mumbai,16719,1h 50m,Business,16:00
+Air India,Kolkata,Mumbai,4081,2h 30m,Economy,21:15
+AirAsia India,Kolkata,Mumbai,7859,2h 0m,Economy,06:30
+Vistara,Kolkata,Mumbai,7151,3h 50m,Economy,10:45
+Akasa Air,Kolkata,Hyderabad,12321,1h 30m,Business,07:45
+AirAsia India,Kolkata,Hyderabad,15381,2h 50m,Business,20:30
+SpiceJet,Kolkata,Hyderabad,19113,1h 50m,Business,07:30
+Air India,Chennai,Delhi,7300,3h 50m,Economy,15:45
+AirAsia India,Chennai,Delhi,10986,1h 0m,Business,10:15
+Akasa Air,Chennai,Delhi,15237,1h 0m,Business,16:15
+SpiceJet,Chennai,Delhi,6671,3h 50m,Economy,13:15
+AirAsia India,Chennai,Kolkata,6349,1h 45m,Economy,15:30
+SpiceJet,Chennai,Kolkata,11835,3h 15m,Premium Economy,09:00
+SpiceJet,Chennai,Kolkata,4057,2h 50m,Premium Economy,13:00
+IndiGo,Chennai,Bangalore,2916,3h 30m,Economy,20:30
+SpiceJet,Chennai,Bangalore,11557,1h 30m,Premium Economy,19:00
+Akasa Air,Chennai,Bangalore,7678,3h 15m,Economy,05:00
+Air India,Chennai,Bangalore,13653,1h 45m,Business,23:45
+Akasa Air,Chennai,Mumbai,11326,3h 15m,Premium Economy,19:00
+AirAsia India,Chennai,Mumbai,6813,2h 50m,Premium Economy,20:30
+AirAsia India,Chennai,Mumbai,3784,1h 0m,Premium Economy,22:45
+Vistara,Chennai,Mumbai,2808,3h 30m,Economy,22:30
+Vistara,Chennai,Hyderabad,4390,1h 15m,Economy,06:30
+Akasa Air,Chennai,Hyderabad,10471,2h 50m,Premium Economy,22:15
+Vistara,Chennai,Hyderabad,13125,1h 0m,Business,13:45
+Akasa Air,Chennai,Hyderabad,5293,1h 30m,Economy,18:45
+AirAsia India,Chennai,Hyderabad,5208,2h 50m,Economy,20:45
+IndiGo,Bangalore,Delhi,11941,1h 15m,Premium Economy,19:15
+SpiceJet,Bangalore,Delhi,22410,2h 45m,Business,13:45
+Vistara,Bangalore,Delhi,3360,2h 45m,Economy,21:00
+AirAsia India,Bangalore,Delhi,7611,1h 50m,Economy,22:15
+Akasa Air,Bangalore,Kolkata,5925,1h 50m,Economy,22:00
+Air India,Bangalore,Kolkata,5896,2h 15m,Premium Economy,18:00
+Air India,Bangalore,Kolkata,22167,3h 45m,Business,08:00
+AirAsia India,Bangalore,Kolkata,17682,2h 15m,Business,09:45
+AirAsia India,Bangalore,Chennai,15000,3h 50m,Business,15:30
+Akasa Air,Bangalore,Chennai,5377,1h 0m,Economy,16:15
+AirAsia India,Bangalore,Chennai,19770,1h 0m,Business,17:30
+AirAsia India,Bangalore,Chennai,14451,2h 30m,Business,08:30
+Air India,Bangalore,Chennai,17373,2h 15m,Business,19:00
+AirAsia India,Bangalore,Mumbai,8361,2h 50m,Business,14:00
+SpiceJet,Bangalore,Mumbai,6795,2h 30m,Economy,08:15
+SpiceJet,Bangalore,Mumbai,7518,3h 50m,Business,11:15
+Air India,Bangalore,Hyderabad,4989,2h 45m,Premium Economy,19:45
+SpiceJet,Bangalore,Hyderabad,19158,3h 50m,Business,19:45
+Akasa Air,Bangalore,Hyderabad,6131,1h 45m,Economy,21:30
+SpiceJet,Bangalore,Hyderabad,6622,2h 50m,Premium Economy,12:00
+Vistara,Mumbai,Delhi,16212,1h 0m,Business,06:15
+AirAsia India,Mumbai,Delhi,6453,2h 45m,Economy,13:00
+IndiGo,Mumbai,Delhi,5167,1h 50m,Economy,05:45
+SpiceJet,Mumbai,Delhi,5220,1h 45m,Economy,15:15
+SpiceJet,Mumbai,Kolkata,20064,3h 50m,Business,17:00
+Air India,Mumbai,Kolkata,4984,3h 0m,Economy,20:30
+AirAsia India,Mumbai,Kolkata,7348,2h 30m,Economy,08:15
+AirAsia India,Mumbai,Kolkata,2545,1h 45m,Economy,19:45
+Vistara,Mumbai,Chennai,4499,3h 15m,Economy,11:15
+Air India,Mumbai,Chennai,6046,2h 0m,Premium Economy,19:45
+Air India,Mumbai,Chennai,3689,2h 15m,Economy,11:45
+SpiceJet,Mumbai,Chennai,4932,2h 45m,Premium Economy,05:15
+Akasa Air,Mumbai,Chennai,7476,3h 30m,Premium Economy,09:15
+Air India,Mumbai,Bangalore,4794,3h 30m,Economy,22:15
+SpiceJet,Mumbai,Bangalore,7731,2h 50m,Premium Economy,23:00
+Akasa Air,Mumbai,Bangalore,10236,1h 30m,Business,14:45
+SpiceJet,Mumbai,Bangalore,4510,1h 50m,Economy,11:30
+SpiceJet,Mumbai,Bangalore,8437,1h 45m,Premium Economy,14:15
+Air India,Mumbai,Hyderabad,8433,1h 30m,Business,21:30
+AirAsia India,Mumbai,Hyderabad,5086,3h 15m,Economy,18:30
+AirAsia India,Mumbai,Hyderabad,9846,3h 50m,Premium Economy,08:00
+AirAsia India,Mumbai,Hyderabad,7152,3h 15m,Premium Economy,11:45
+AirAsia India,Hyderabad,Delhi,3575,1h 0m,Economy,12:45
+Akasa Air,Hyderabad,Delhi,2863,1h 45m,Economy,22:45
+AirAsia India,Hyderabad,Delhi,10861,1h 45m,Premium Economy,20:15
+AirAsia India,Hyderabad,Delhi,7687,3h 45m,Economy,19:15
+Air India,Hyderabad,Delhi,7311,3h 30m,Economy,18:00
+Air India,Hyderabad,Kolkata,6308,2h 15m,Economy,11:30
+IndiGo,Hyderabad,Kolkata,4072,1h 50m,Premium Economy,07:30
+SpiceJet,Hyderabad,Kolkata,21972,3h 45m,Business,09:30
+SpiceJet,Hyderabad,Kolkata,20343,1h 50m,Business,05:30
+Vistara,Hyderabad,Kolkata,7342,2h 30m,Premium Economy,09:45
+Air India,Hyderabad,Chennai,4055,1h 30m,Economy,08:15
+IndiGo,Hyderabad,Chennai,5167,3h 15m,Premium Economy,14:15
+AirAsia India,Hyderabad,Chennai,9357,3h 30m,Business,17:00
+Air India,Hyderabad,Chennai,3982,3h 50m,Premium Economy,22:45
+Air India,Hyderabad,Chennai,4134,2h 15m,Premium Economy,13:15
+SpiceJet,Hyderabad,Bangalore,5021,2h 45m,Economy,22:30
+Vistara,Hyderabad,Bangalore,5279,2h 50m,Economy,20:30
+Akasa Air,Hyderabad,Bangalore,19077,2h 50m,Business,13:30
+SpiceJet,Hyderabad,Bangalore,12642,1h 0m,Business,16:00
+IndiGo,Hyderabad,Mumbai,4282,3h 50m,Premium Economy,15:00
+Air India,Hyderabad,Mumbai,7678,3h 45m,Economy,06:30
+AirAsia India,Hyderabad,Mumbai,11446,3h 30m,Premium Economy,09:45
+AirAsia India,Hyderabad,Mumbai,7874,2h 30m,Economy,18:45
