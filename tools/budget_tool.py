@@ -4,6 +4,16 @@ from langchain.tools import tool
 
 @tool
 def budget_tool(total_budget: float, items: list) -> str:
+    """
+Calculates total trip cost and checks budget constraints.
+
+Args:
+    items (list): List of cost items
+    total_budget (float): User budget
+
+Returns:
+    dict: Total cost, remaining budget, and suggestions
+"""
     if not isinstance(items, list) or len(items) == 0:
         return json.dumps({
             "error": "items must be a non-empty list of {label, cost} dicts."

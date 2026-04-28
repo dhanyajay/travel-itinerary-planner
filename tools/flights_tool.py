@@ -22,6 +22,17 @@ def _load_flights() -> pd.DataFrame:
 
 @tool
 def flights_tool(origin: str, destination: str, travel_class: str = "Economy") -> str:
+    """
+Fetches available flight options between two cities.
+
+Args:
+    origin (str): Departure city
+    destination (str): Arrival city
+    travel_class (str): Class of travel
+
+Returns:
+    dict: List of flight options with price and timing
+"""
     try:
         df = _load_flights()
 

@@ -24,6 +24,15 @@ def _packing_advice(avg_temp_c: float, will_rain: bool) -> str:
 
 @tool
 def weather_tool(city: str) -> str:
+    """
+Retrieves weather forecast and packing advice for a city.
+
+Args:
+    city (str): Destination city
+
+Returns:
+    dict: Weather details and recommendations
+"""
     api_key = os.getenv("WEATHER_API_KEY", "").strip()
 
     # Graceful degradation — planner can still work without weather

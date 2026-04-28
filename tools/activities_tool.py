@@ -64,6 +64,16 @@ def _fetch_opentripmap(city: str, preference: str) -> list[dict]:
 
 @tool
 def activities_tool(city: str, preference: str = "budget") -> str:
+    """
+Fetches activities for a given city and preference.
+
+Args:
+    city (str): Destination city
+    preference (str): Type of activity
+
+Returns:
+    dict: List of activities with details
+"""
     # 1. Try live OpenTripMap API
     try:
         activities = _fetch_opentripmap(city, preference)

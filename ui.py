@@ -70,12 +70,6 @@ if plan_btn:
     # ── Layout: two columns ────────────────────────────────────────────────────
     left_col, right_col = st.columns([1, 2])
 
-    '''with left_col:
-        st.subheader("🤖 Agent Steps")
-        steps_placeholder   = st.empty()
-        budget_placeholder  = st.empty()
-        steps_log: list[str] = []'''
-
     with right_col:
         st.subheader("📋 Itinerary")
         itinerary_placeholder = st.empty()
@@ -107,31 +101,6 @@ if plan_btn:
                     continue
 
                 etype = event.get("type", "")
-
-                '''# Agent reasoning step
-                if etype == "step":
-                    steps_log.append(event["text"])
-                    with steps_placeholder.container():
-                        for s in steps_log[-12:]:   # show last 12 steps
-                            st.markdown(f"<small>{s}</small>", unsafe_allow_html=True)
-
-                # Budget validation result
-                elif etype == "budget_check":
-                    data = event.get("data", {})
-                    within = data.get("within_budget", False)
-                    total  = data.get("total_cost_inr", 0)
-                    remain = data.get("remaining_inr", 0)
-                    with budget_placeholder.container():
-                        if within:
-                            st.success(
-                                f"✓ Budget OK — ₹{total:,} / ₹{int(budget):,} "
-                                f"(₹{remain:,} remaining)"
-                            )
-                        else:
-                            over = data.get("overage_inr", 0)
-                            st.warning(f"⚠ Over by ₹{over:,} — agent adjusting…")
-                            for s in data.get("suggestions", []):
-                                st.caption(f"• {s}")'''
 
                 # Streamed itinerary token
                 if etype == "token":

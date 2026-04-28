@@ -5,6 +5,17 @@ from rag.retriever import get_hotels
 
 @tool
 def hotels_tool(city: str, max_price_per_night: float, preference: str = "budget") -> str:
+    """
+Retrieves hotels based on city, budget, and preference.
+
+Args:
+    city (str): Destination city
+    max_price_per_night (float): Budget per night
+    preference (str): User preference (budget/luxury)
+
+Returns:
+    dict: List of recommended hotels
+"""
     try:
         hotels = get_hotels(city, max_price_per_night, preference)
 

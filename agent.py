@@ -51,8 +51,8 @@ STRICT RULES:
 2. Allocate 40% of remaining budget to hotel. Call hotels_tool with per-night limit.
 3. Call weather_tool for live forecast and packing advice.
 4. Call activities_tool to find things to do at the destination.
-5. Call budget_tool LAST with all collected costs. If within_budget is false, reduce hotel tier or swap paid activities for free ones, then call budget_tool again.
-6. Write the Final Answer ONLY after budget_tool confirms within_budget is true.
+5. Call budget_tool LAST with all collected costs. If within_budget is false, attempt to reduce hotel tier or swap activities ONCE, then call budget_tool again.
+6. Write the Final Answer regardless of whether you are within budget. If over budget, just note it in the itinerary. Do NOT keep calling tools indefinitely.
 7. CRITICAL: Format EVERY step exactly as "Thought: <your reasoning>" followed by "Action: <tool name>" and "Action Input: <json_object_of_arguments>".
 8. DO NOT add any extra text, comments, or "waiting" messages inside or after the Action Input JSON.
 9. NEVER GENERATE THE "Observation:" SECTION YOURSELF! You must STOP your response immediately after completing the "Action Input:" JSON.
@@ -103,7 +103,7 @@ class _StreamingCallback(AsyncCallbackHandler):
             await self.q.put({"type": "token", "text": token})
 
     async def on_agent_action(self, action, **_):
-        step_text = f"🔧 Calling **{action.tool}**"
+        step_text = f"Calling **{action.tool}**"
         try:
             inp = json.loads(action.tool_input) if isinstance(action.tool_input, str) else action.tool_input
             # Show key args only, skip large payloads
@@ -130,7 +130,9 @@ class _StreamingCallback(AsyncCallbackHandler):
         # flush the final output as tokens so the user sees the result.
         if not getattr(self, "_final_answer_started", False):
             output = finish.return_values.get("output", "")
-            if output:
+            if "Agent stopped due to iteration limit" in output:
+                await self.q.put({"type": "error", "text": "Agent got stuck and could not complete the itinerary. Please try adjusting your preferences or budget."})
+            elif output:
                 # Some agents include "Final Answer:" in the return_values['output'] string, 
                 # others clean it. We'll strip it just in case.
                 clean_output = output.replace("Final Answer:", "").lstrip()
@@ -148,7 +150,7 @@ class _StreamingCallback(AsyncCallbackHandler):
 def build_agent() -> AgentExecutor:
     llm = ChatGroq(
     groq_api_key=os.getenv("GROQ_API_KEY"),
-    model_name=os.getenv("MODEL_NAME", "llama-3.1-70b-versatile"),
+    model_name=os.getenv("MODEL_NAME", "llama-3.3-70b-versatile"),
     temperature=0 
 )
     prompt = PromptTemplate(
@@ -162,7 +164,7 @@ def build_agent() -> AgentExecutor:
         agent=agent,
         tools=ALL_TOOLS,
         verbose=True,           # logs full Thought/Action/Observation chain to console
-        max_iterations=12,      # enough for 2 budget correction rounds
+        max_iterations=5,      # enough for 2 budget correction rounds
         handle_parsing_errors=True,
         return_intermediate_steps=True,
     )
