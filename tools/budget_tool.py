@@ -1,42 +1,9 @@
-"""
-tools/budget_tool.py
-
-LangChain @tool for budget calculation and iterative validation.
-
-The agent calls this LAST — after collecting flight, hotel, and activity costs.
-If the total exceeds the budget, the tool returns specific reduction suggestions
-so the agent can re-plan (iterative budget checking).
-"""
-
 import json
 from langchain.tools import tool
 
 
 @tool
 def budget_tool(total_budget: float, items: list) -> str:
-    """
-    Calculate total trip cost, validate against budget, and suggest cuts if over.
-
-    This tool supports iterative budget checking — if the plan exceeds budget,
-    call it again after adjusting hotel tier or removing paid activities.
-
-    Args:
-        total_budget: User's total budget in INR (float)
-        items: List of cost items. Each item must be a dict:
-               {"label": str, "cost": float}
-               Example:
-               [
-                 {"label": "Flight (roundtrip)", "cost": 8500},
-                 {"label": "Hotel (3 nights @ ₹4500)", "cost": 13500},
-                 {"label": "Activities", "cost": 2000},
-                 {"label": "Food (3 days @ ₹800)", "cost": 2400},
-                 {"label": "Local transport", "cost": 600}
-               ]
-
-    Returns:
-        JSON with total, remaining, per-item breakdown, within_budget flag,
-        and specific reduction suggestions if over budget.
-    """
     if not isinstance(items, list) or len(items) == 0:
         return json.dumps({
             "error": "items must be a non-empty list of {label, cost} dicts."
@@ -78,7 +45,7 @@ def budget_tool(total_budget: float, items: list) -> str:
             )
         activity_items = [
             b for b in breakdown
-            if "activit" in b["label"].lower() and b["cost_inr"] > 0
+            if "activity" in b["label"].lower() and b["cost_inr"] > 0
         ]
         if activity_items:
             suggestions.append(

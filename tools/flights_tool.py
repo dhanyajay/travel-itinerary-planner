@@ -1,11 +1,3 @@
-"""
-tools/flights_tool.py
-
-LangChain @tool for flight search using the Kaggle flights.csv.
-Covers 6 Indian cities: Delhi, Mumbai, Bangalore, Chennai, Kolkata, Hyderabad.
-Returns cheapest 3 options for the requested route and class.
-"""
-
 import json
 import pandas as pd
 from pathlib import Path
@@ -30,18 +22,6 @@ def _load_flights() -> pd.DataFrame:
 
 @tool
 def flights_tool(origin: str, destination: str, travel_class: str = "Economy") -> str:
-    """
-    Find available flights between two Indian cities from the Kaggle dataset.
-
-    Args:
-        origin:       Departure city (e.g. "Delhi", "Mumbai")
-        destination:  Arrival city (e.g. "Bangalore", "Chennai")
-        travel_class: "Economy" or "Business"
-
-    Returns:
-        JSON with up to 3 cheapest flights sorted by price, or a message
-        if the route is not in the dataset.
-    """
     try:
         df = _load_flights()
 

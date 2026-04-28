@@ -1,10 +1,3 @@
-"""
-tools/hotels_tool.py
-
-LangChain @tool wrapper around ChromaDB RAG hotel retrieval.
-The agent calls this to find hotels in a city within a nightly budget.
-"""
-
 import json
 from langchain.tools import tool
 from rag.retriever import get_hotels
@@ -12,18 +5,6 @@ from rag.retriever import get_hotels
 
 @tool
 def hotels_tool(city: str, max_price_per_night: float, preference: str = "budget") -> str:
-    """
-    Find hotels in a city within a nightly price limit using RAG (ChromaDB).
-
-    Args:
-        city: Destination city (e.g. "Mumbai", "Delhi", "Hyderabad")
-        max_price_per_night: Maximum hotel price per night in INR
-        preference: Travel style — "budget", "luxury", "adventure", or "relax"
-
-    Returns:
-        JSON string with up to 5 hotels sorted by preference score,
-        including name, location, price, rating.
-    """
     try:
         hotels = get_hotels(city, max_price_per_night, preference)
 

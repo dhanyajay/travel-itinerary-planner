@@ -25,10 +25,4 @@ timeout /t 10
 start http://localhost:5678
 start http://localhost:8000/docs
 
-echo ----------------------------------------------------
-echo ALL SYSTEMS ONLINE
-echo n8n: http://localhost:5678
-echo API: http://localhost:8000/docs
-echo UI:  http://localhost:8501
-echo ====================================================
 pause

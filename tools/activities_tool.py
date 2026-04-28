@@ -1,14 +1,3 @@
-"""
-tools/activities_tool.py
-
-LangChain @tool for fetching tourist activities.
-
-Priority order:
-  1. OpenTripMap API (free, global coverage, no key needed for basic use)
-  2. ChromaDB RAG from activities.csv (fallback — only covers Goa currently)
-  3. Generic hardcoded suggestions (last resort)
-"""
-
 import json
 import os
 import httpx
@@ -28,12 +17,6 @@ CATEGORY_MAP = {
 
 
 def _fetch_opentripmap(city: str, preference: str) -> list[dict]:
-    """
-    Two-step OTM query:
-      1. Geocode city name → lat/lon
-      2. Search POIs near that point filtered by category kind
-    Returns a list of activity dicts or empty list on failure.
-    """
     kinds = CATEGORY_MAP.get(preference.lower(), "museums,natural,amusements")
     api_key = os.getenv("OPENTRIPMAP_API_KEY", "")
 
@@ -81,17 +64,6 @@ def _fetch_opentripmap(city: str, preference: str) -> list[dict]:
 
 @tool
 def activities_tool(city: str, preference: str = "budget") -> str:
-    """
-    Find tourist activities and attractions in a city.
-
-    Args:
-        city: Destination city (e.g. "Mumbai", "Goa", "Delhi")
-        preference: Travel type — "budget", "luxury", "adventure", "relax", "culture"
-
-    Returns:
-        JSON with a list of activities including name, type, and estimated cost in INR.
-        Sources: OpenTripMap API (primary) or CSV/RAG (fallback).
-    """
     # 1. Try live OpenTripMap API
     try:
         activities = _fetch_opentripmap(city, preference)
@@ -105,7 +77,7 @@ def activities_tool(city: str, preference: str = "budget") -> str:
     except Exception:
         pass   # Fall through to RAG
 
-    # 2. ChromaDB RAG fallback (covers Goa well)
+    # 2. ChromaDB RAG fallback
     try:
         rag_results = get_activities(city, preference)
         if rag_results:

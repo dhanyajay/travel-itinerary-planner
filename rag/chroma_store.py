@@ -1,9 +1,3 @@
-"""
-rag/chroma_store.py
-
-ChromaDB persistent vector store for hotels + activities.
-"""
-
 import os
 import pandas as pd
 import chromadb
@@ -41,9 +35,9 @@ def _embed_fn():
     )
 
 
-# ── INGEST HOTELS ─────────────────────────────────────────
+# ── INGEST HOTELS ─────
 def _ingest_hotels(collection):
-    from rag.clean_hotels import clean_hotels   # ✅ LAZY IMPORT (fix)
+    from rag.clean_hotels import clean_hotels
 
     df = clean_hotels(HOTELS_CSV)
 
@@ -69,7 +63,7 @@ def _ingest_hotels(collection):
     print(f"[ChromaDB] Ingested {len(df)} hotels.")
 
 
-# ── INGEST ACTIVITIES ─────────────────────────────────────
+# ── INGEST ACTIVITIES ────
 def _ingest_activities(collection):
     df = pd.read_csv(ACTIVITIES_CSV)
 
@@ -91,7 +85,7 @@ def _ingest_activities(collection):
     print(f"[ChromaDB] Ingested {len(df)} activities.")
 
 
-# ── PUBLIC ACCESS ─────────────────────────────────────────
+# ── PUBLIC ACCESS ────
 def get_hotel_collection():
     global _hotel_col
     if _hotel_col is not None:

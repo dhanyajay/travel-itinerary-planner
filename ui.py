@@ -1,19 +1,8 @@
-"""
-ui.py — Streamlit frontend (Workflow 3).
-
-Connects to FastAPI /plan-trip via streaming HTTP (SSE).
-Shows:
-  - Live agent reasoning steps as they happen
-  - Budget check results (within/over budget) with colour coding
-  - Streamed itinerary token-by-token as the LLM writes it
-  - Final budget summary table
-"""
-
 import json
 import requests
 import streamlit as st
 
-# ── Config ─────────────────────────────────────────────────────────────────────
+# ── Config ────
 API_URL = "http://localhost:8000/plan-trip"
 
 CITIES = [
@@ -24,7 +13,7 @@ TRAVEL_STYLES = ["budget", "luxury", "adventure", "relax"]
 PACE_OPTIONS  = ["relaxed", "fast"]
 CLASS_OPTIONS = ["Economy", "Business"]
 
-# ── Page setup ──────────────────────────────────────────────────────────────────
+# ── Page setup ────
 st.set_page_config(
     page_title="AI Travel Planner",
     page_icon="✈️",
@@ -32,7 +21,6 @@ st.set_page_config(
 )
 
 st.title("✈️ AI Travel Itinerary Planner")
-st.caption("Powered by LangChain ReAct Agent · ChromaDB RAG · Ollama LLM · WeatherAPI")
 
 # ── Sidebar: input form ────────────────────────────────────────────────────────
 with st.sidebar:
@@ -62,11 +50,6 @@ with st.sidebar:
     st.divider()
     plan_btn = st.button("🗺️ Plan My Trip", use_container_width=True, type="primary")
 
-    st.divider()
-    st.caption("**Supported cities (CSV data):**")
-    st.caption("Delhi · Mumbai · Bangalore · Chennai · Kolkata · Hyderabad")
-    st.caption("Activities fetched live from OpenTripMap for all cities.")
-
 
 # ── Validation ─────────────────────────────────────────────────────────────────
 if plan_btn:
@@ -87,11 +70,11 @@ if plan_btn:
     # ── Layout: two columns ────────────────────────────────────────────────────
     left_col, right_col = st.columns([1, 2])
 
-    with left_col:
+    '''with left_col:
         st.subheader("🤖 Agent Steps")
         steps_placeholder   = st.empty()
         budget_placeholder  = st.empty()
-        steps_log: list[str] = []
+        steps_log: list[str] = []'''
 
     with right_col:
         st.subheader("📋 Itinerary")
@@ -125,7 +108,7 @@ if plan_btn:
 
                 etype = event.get("type", "")
 
-                # Agent reasoning step
+                '''# Agent reasoning step
                 if etype == "step":
                     steps_log.append(event["text"])
                     with steps_placeholder.container():
@@ -148,10 +131,10 @@ if plan_btn:
                             over = data.get("overage_inr", 0)
                             st.warning(f"⚠ Over by ₹{over:,} — agent adjusting…")
                             for s in data.get("suggestions", []):
-                                st.caption(f"• {s}")
+                                st.caption(f"• {s}")'''
 
                 # Streamed itinerary token
-                elif etype == "token":
+                if etype == "token":
                     itinerary_text += event.get("text", "")
                     itinerary_placeholder.markdown(itinerary_text)
 
@@ -172,7 +155,6 @@ if plan_btn:
         except requests.exceptions.Timeout:
             st.error(
                 "⏱ Request timed out. The LLM may be slow — "
-                "try a lighter model like `phi3` in .env if mistral-nemo is too slow."
             )
         except Exception as e:
             st.error(f"Unexpected error: {e}")

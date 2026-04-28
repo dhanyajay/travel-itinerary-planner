@@ -1,14 +1,6 @@
-"""
-app.py — FastAPI backend (Workflow 3).
-
-Endpoints:
-  GET  /             → health check
-  POST /retrieve-data → RAG-only data preview (kept for debugging)
-  POST /plan-trip    → full agent pipeline, returns SSE stream
-"""
-
 import json
 import asyncio
+import httpx 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
@@ -22,7 +14,6 @@ load_dotenv()
 
 app = FastAPI(title="Travel Itinerary Planner", version="2.0.0")
 
-# ── CORS (needed if React frontend is used alongside Streamlit) ───────────────
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -31,7 +22,7 @@ app.add_middleware(
 )
 
 
-# ── Request schema ─────────────────────────────────────────────────────────────
+# ── Request schema ──
 class Preferences(BaseModel):
     type: str = "budget"
     pace: str = "relaxed"
@@ -59,23 +50,19 @@ class TravelRequest(BaseModel):
         return v.strip().title()
 
 
-# ── SSE helper ─────────────────────────────────────────────────────────────────
+# ── SSE helper ──
 def _sse(data: dict) -> str:
     return f"data: {json.dumps(data)}\n\n"
 
 
-# ── Routes ─────────────────────────────────────────────────────────────────────
+# ── Routes ──
 @app.get("/")
 def home():
-    return {"message": "Travel Planner API v2 — Workflow 3 (agent + ChromaDB + Ollama)"}
+    return {"message": "Travel Planner API"}
 
 
 @app.post("/retrieve-data")
 def retrieve_data(req: TravelRequest):
-    """
-    Debug endpoint: returns raw RAG results without running the agent.
-    Useful for testing ChromaDB retrieval independently.
-    """
     city       = req.destination
     preference = req.preferences.type
     per_night  = (0.4 * req.budget) / max(req.days, 1)
@@ -93,12 +80,6 @@ def retrieve_data(req: TravelRequest):
 
 @app.post("/plan-trip")
 async def plan_trip(req: TravelRequest):
-    """
-    Main endpoint. Runs the LangChain ReAct agent and streams SSE events.
-
-    The Streamlit UI calls this via requests.post(..., stream=True) and
-    iterates over response.iter_lines() to display events in real time.
-    """
     if req.destination.lower() == req.origin.lower():
         raise HTTPException(400, "Origin and destination must be different cities.")
 
@@ -139,11 +120,7 @@ async def plan_trip(req: TravelRequest):
         },
     )
 
-
-import httpx  # Add this to your imports
-
-# Your n8n Webhook URL (must match the path in n8n.json)
-N8N_WEBHOOK_URL = "http://localhost:5678/webhook/travel-plan"
+N8N_WEBHOOK_URL = "http://127.0.0.1:5678/webhook/travel-plan"
 
 async def send_to_n8n(email: str, itinerary: str, destination: str, budget: int = 0, days: int = 0):
     """Sends the final plan to n8n for email processing."""
@@ -160,6 +137,3 @@ async def send_to_n8n(email: str, itinerary: str, destination: str, budget: int 
             print(f"Successfully sent itinerary to n8n for {email}")
     except Exception as e:
         print(f"n8n notification failed: {e}")
-
-# Update your plan_trip function to trigger this
-# You would call: await send_to_n8n(user_email, final_itinerary, city)

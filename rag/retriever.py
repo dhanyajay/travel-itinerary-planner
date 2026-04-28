@@ -1,13 +1,7 @@
-"""
-rag/retriever.py
-
-ChromaDB-based semantic retrieval for hotels + activities.
-"""
-
 from rag.chroma_store import get_hotel_collection, get_activity_collection
 
 
-# ── HOTEL RANKING ─────────────────────────────────────────
+# ── HOTEL RANKING ─────
 def _rank_hotels(hotels: list[dict], preference: str) -> list[dict]:
     for h in hotels:
         price = float(h.get("price", 9999))
@@ -31,7 +25,7 @@ def _rank_hotels(hotels: list[dict], preference: str) -> list[dict]:
     return sorted(hotels, key=lambda x: x["score"], reverse=True)
 
 
-# ── HOTELS ────────────────────────────────────────────────
+# ── HOTELS ─────
 def get_hotels(city: str, max_price: float, preference: str = "budget") -> list[dict]:
     collection = get_hotel_collection()
 
@@ -58,7 +52,7 @@ def get_hotels(city: str, max_price: float, preference: str = "budget") -> list[
     return ranked[:5]
 
 
-# ── ACTIVITIES ────────────────────────────────────────────
+# ── ACTIVITIES ────
 def get_activities(city: str, preference: str) -> list[dict]:
     collection = get_activity_collection()
 

@@ -1,28 +1,10 @@
-"""
-agent.py — LangChain ReAct agent (Workflow 3 core).
-
-The agent:
-  1. Calls flights_tool   → finds cheapest flight options
-  2. Calls hotels_tool    → finds hotels within hotel budget slice
-  3. Calls weather_tool   → gets forecast + packing advice
-  4. Calls activities_tool → gets things to do
-  5. Calls budget_tool    → validates total cost
-     - If over budget: adjusts hotel/activities and loops back (iterative)
-  6. Writes the final day-by-day markdown itinerary
-
-Streaming: intermediate steps and final tokens are yielded via a queue
-that FastAPI consumes as Server-Sent Events (SSE).
-"""
-
 import os
 import asyncio
 import json
 from typing import AsyncGenerator
 from dotenv import load_dotenv
+from langchain_groq import ChatGroq
 
-# ── Version-safe LangChain imports ────────────────────────────────────────────
-# LangChain reshuffles modules between minor versions.
-# Each import tries the newest location first, then cascades to older fallbacks.
 
 # 1. create_react_agent
 try:
@@ -54,22 +36,11 @@ try:
 except ImportError:
     from langchain.callbacks.base import AsyncCallbackHandler
 
-# 5. ChatOllama — langchain_ollama is modern; community is the older fallback
-try:
-    from langchain_ollama import ChatOllama
-except ImportError:
-    try:
-        from langchain_community.chat_models import ChatOllama
-    except ImportError:
-        from langchain_community.llms import Ollama as ChatOllama
-
 from tools import ALL_TOOLS
 
 load_dotenv()
 
-# ── ReAct prompt template ──────────────────────────────────────────────────────
-# PromptTemplate rules: {var} = placeholder, {{}} = literal brace in output.
-# Variables declared in input_variables: input, agent_scratchpad, tools, tool_names
+# ── ReAct prompt template ───
 _PROMPT_TEMPLATE = """You are an expert travel itinerary planner for Indian destinations.
 
 You have access to the following tools:
@@ -107,16 +78,8 @@ Question: {input}
 Thought:{agent_scratchpad}"""
 
 
-# ── Streaming callback ─────────────────────────────────────────────────────────
+# ── Streaming callback ─────
 class _StreamingCallback(AsyncCallbackHandler):
-    """Bridge between sync LangChain callbacks and async SSE queue."""
-
-    def __init__(self, queue: asyncio.Queue):
-        self.q = queue
-
-    async def on_llm_new_token(self, token: str, **_):
-        if not token:
-            return
 
     def __init__(self, queue: asyncio.Queue):
         self.q = queue
@@ -181,19 +144,13 @@ class _StreamingCallback(AsyncCallbackHandler):
     async def on_llm_start(self, serialized, prompts, **kwargs):
         pass
 
-# ── Agent factory ──────────────────────────────────────────────────────────────
+# ── Agent factory ──────
 def build_agent() -> AgentExecutor:
-    """
-    Build a fresh ReAct AgentExecutor. Called once per request (stateless).
-    Uses Ollama — model must support tool/function calling (mistral-nemo or llama3.1).
-    """
-    llm = ChatOllama(
-        model=os.getenv("OLLAMA_MODEL", "llama3"),
-        base_url=os.getenv("OLLAMA_BASE_URL", "http://localhost:11434"),
-        temperature=0.3,    # low temp for factual, structured planning
-        streaming=True,
-    )
-
+    llm = ChatGroq(
+    groq_api_key=os.getenv("GROQ_API_KEY"),
+    model_name=os.getenv("MODEL_NAME", "llama-3.1-70b-versatile"),
+    temperature=0 
+)
     prompt = PromptTemplate(
         input_variables=["input", "agent_scratchpad", "tools", "tool_names"],
         template=_PROMPT_TEMPLATE,
@@ -211,23 +168,8 @@ def build_agent() -> AgentExecutor:
     )
 
 
-# ── Streaming runner ───────────────────────────────────────────────────────────
+# ── Streaming runner ───
 async def stream_itinerary(trip: dict) -> AsyncGenerator[dict, None]:
-    """
-    Run the agent for a trip request and yield SSE event dicts.
-
-    Args:
-        trip: dict with keys:
-              origin, destination, budget (int), days (int),
-              preference (str), pace (str), travel_class (str)
-
-    Yields dicts with keys:
-      {"type": "step",         "text": "..."}   — agent intermediate step
-      {"type": "token",        "text": "..."}   — streamed itinerary token
-      {"type": "budget_check", "data": {...}}   — budget validation result
-      {"type": "error",        "text": "..."}   — on failure
-      {"type": "done"}                          — stream complete
-    """
     queue: asyncio.Queue = asyncio.Queue()
     callback = _StreamingCallback(queue)
 

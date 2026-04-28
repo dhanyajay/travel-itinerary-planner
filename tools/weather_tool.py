@@ -1,11 +1,3 @@
-"""
-tools/weather_tool.py
-
-LangChain @tool for current weather and 3-day forecast.
-Uses WeatherAPI.com free tier (1M calls/month, no credit card).
-Degrades gracefully if WEATHER_API_KEY is not set.
-"""
-
 import json
 import os
 import httpx
@@ -32,21 +24,10 @@ def _packing_advice(avg_temp_c: float, will_rain: bool) -> str:
 
 @tool
 def weather_tool(city: str) -> str:
-    """
-    Get current weather and 3-day forecast for a city in India.
-    Also returns packing advice based on the forecast.
-
-    Args:
-        city: City name (e.g. "Mumbai", "Delhi", "Hyderabad")
-
-    Returns:
-        JSON with current conditions, 3-day forecast, and packing tips.
-        Falls back gracefully if the API key is not configured.
-    """
     api_key = os.getenv("WEATHER_API_KEY", "").strip()
 
     # Graceful degradation — planner can still work without weather
-    if not api_key or api_key == "your_weatherapi_key_here":
+    if not api_key:
         return json.dumps({
             "available":      False,
             "city":           city,
